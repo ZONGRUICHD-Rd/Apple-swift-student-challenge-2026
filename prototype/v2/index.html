@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Hold 觸控原型</title>
+<meta name="claude:search" content="Hold 的純聲音觸控原型第二版。玩家戴耳機，在全黑畫面上靠聽覺判斷風鈴在哪個方向，停下來等它靠近，再抓住它。有兩種操作方式可以比較，並記錄每次試玩。An audio-only spatial sound touch test with two control modes, a direction check and a playtest log, on a plain black page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#000;color:#f2f2f2;font:17px/1.6 "PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:24px 20px 56px}
+h1{font-size:34px;line-height:1.1;margin:0 0 8px}h2{font-size:20px;margin:36px 0 8px}p{margin:0 0 12px}.soft{color:#a8a8a8;font-size:15px}
+button{font:inherit;color:inherit;background:#1c1c1c;border:1px solid #555;border-radius:12px;min-height:48px;padding:8px 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #6cf;outline-offset:2px}
+.mode{display:block;width:100%;text-align:left;margin-bottom:12px;padding:14px 16px;background:#f2f2f2;color:#000}.mode b{display:block;font-size:19px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.wrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+label{display:block;margin:10px 0}label output{float:right;color:#a8a8a8}input[type=range]{width:100%;height:40px;margin:0}summary{min-height:44px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid #333}th{color:#a8a8a8;font-weight:400}
+#play{position:fixed;inset:0;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:5}
+#hint{position:absolute;inset:auto 24px 14%;text-align:center;color:#b5b5b5;pointer-events:none}#quit{position:absolute;top:14px;right:14px;background:none;border-color:transparent;color:#888}
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Hold</h1>
+  <p>一定要戴耳機。用耳朵找出聲音在哪個方向，停下來等它靠近，再抓住它。</p>
+  <p class="soft">先把系統的空間音訊關掉：播放聲音時打開控制中心，長按音量條，選「關閉」。</p>
+  <h2>先確認方向</h2>
+  <div class="row" id="check"><button data-az="0">前</button><button data-az="90">右</button><button data-az="180">後</button><button data-az="-90">左</button></div>
+  <h2>選一種操作</h2>
+  <div id="modes"></div>
+  <details id="tune"><summary>調整參數</summary><div id="params"></div><button id="reset">恢復預設</button></details>
+  <h2>試玩紀錄</h2>
+  <p class="soft" id="empty">還沒有紀錄。</p>
+  <div id="log" hidden><table><thead><tr><th>操作</th><th>停下</th><th>抓住</th><th>方向感</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="wrap"><button id="copy">複製紀錄</button><button id="clear">清除紀錄</button></div></div>
+</main>
+<main id="result" hidden><h1 id="rTitle"></h1><p id="rText"></p><h2>你聽得出聲音在哪個方向嗎？</h2><div class="wrap" id="rate"></div></main>
+<div id="play" hidden><button id="quit">結束</button><div id="hint"></div></div>
+<script src="audio.js"></script><script src="mode-turn.js"></script><script src="mode-point.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='hold-proto-2',ids=['turn','point'].filter(i=>self.HoldModes?.[i]);
+const KNOBS={turn:[['degPerWidth','滑過整個畫面轉幾度',80,360,10],['dragSign','滑動方向（-1 是相反）',-1,1,2],['stillDelay','停多久才開始靠近（秒）',.1,1.5,.05],['approachTime','靠近要多久（秒）',2,15,.5],['coneFar','可以偏幾度',15,70,1],['sidesteps','中途閃開幾次',0,3,1]],
+  point:[['settle','停多久才開始靠近（秒）',.1,1.5,.05],['approach','靠近要多久（秒）',1,20,.5],['tolIn','可以偏幾度',10,50,1],['finds','要找到幾次',1,5,1],['maxAz','聲音最偏到幾度（180 是整圈）',45,180,5]]};
+let cfg={},log=[],run=null,last=null,checking=0,wake=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,log}))}catch{}};
+const full=id=>({...HoldModes[id].defaults,...cfg[id]});
+const show=id=>{for(const i of ['home','result','play'])$(i).hidden=i!==id;scrollTo(0,0)};
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+$('modes').append(...ids.map(id=>el('button',{className:'mode',id:'go-'+id,onclick:()=>begin(id)},el('b',{textContent:HoldModes[id].name}),HoldModes[id].hint)));
+function draw(){
+  $('params').replaceChildren(...ids.flatMap(id=>[el('h2',{textContent:HoldModes[id].name}),...KNOBS[id].map(([k,name,min,max,step])=>{
+    const o=el('output',{textContent:full(id)[k]}),r=el('input',{type:'range',id:id+'-'+k,min,max,step});r.value=full(id)[k];
+    r.oninput=()=>{(cfg[id]??={})[k]=+r.value;o.textContent=+r.value;save()};return el('label',{},name,o,r)})]));
+  $('empty').hidden=!!log.length;$('log').hidden=!log.length;
+  $('rows').replaceChildren(...log.map(r=>el('tr',{},...[r.mode,r.stop,r.caught,r.rate].map(v=>el('td',{textContent:v})))));
+}
+$('check').onclick=async e=>{const az=e.target.dataset.az;if(az===undefined)return;const {ctx,engine}=await HoldAudio.unlock(),me=++checking;engine.start(ctx.currentTime);
+  const end=performance.now()+2200;(function f(){if(me!==checking||run)return;if(performance.now()>end)return engine.stop(ctx.currentTime);engine.update({phase:'seek',az:+az,dist:.35,scatter:0,focus:0},ctx.currentTime);requestAnimationFrame(f)})()};
+async function begin(id){
+  checking++;const a=await HoldAudio.unlock();show('play');$('hint').textContent=HoldModes[id].hint;$('hint').style.opacity=1;
+  run={id,a,m:HoldModes[id].create(full(id)),p:new Map(),last:performance.now(),end:0};self.holdDebug=run;a.engine.start(a.ctx.currentTime);
+  try{wake=await navigator.wakeLock?.request('screen')}catch{}
+  requestAnimationFrame(frame);
+}
+function frame(now){
+  const r=run;if(!r)return;let dt=(now-r.last)/1000;r.last=now;if(dt<=0)return requestAnimationFrame(frame);dt=Math.min(dt,.05);
+  const pointers=[...r.p].map(([id,p])=>{const o={id,x:p.x,y:p.y,dx:p.x-p.lx,dy:p.y-p.ly};p.lx=p.x;p.ly=p.y;return o});
+  r.m.step(dt,{w:innerWidth,h:innerHeight,pointers});const w=r.m.world(),t=r.a.ctx.currentTime;r.a.engine.update(w,t);
+  for(const e of r.m.events())r.a.engine.event(e,t);
+  if(w.phase==='done'){r.end+=dt;if(r.end>2.5)return finish()}
+  requestAnimationFrame(frame);
+}
+function finish(){
+  const r=run,s=r.m.stats();run=null;r.a.engine.stop(r.a.ctx.currentTime);wake?.release?.().catch(()=>{});
+  const sec=x=>x==null?'沒有':x.toFixed(1)+' 秒',changed=cfg[r.id]||{};
+  last={mode:HoldModes[r.id].name,stop:sec(s.firstStop),caught:sec(s.caughtAt),held:sec(s.heldFor),chases:s.chases,err:s.meanError==null?'無':Math.round(s.meanError)+' 度',changed};
+  $('rTitle').textContent=s.caughtAt==null?'這次沒有抓住。':'你抓住它了。';$('rText').textContent=`抓住：${last.caught}。急著追 ${s.chases} 次。方向誤差：${last.err}。`;show('result');
+}
+$('rate').append(...['很清楚','大概可以','聽不出來'].map(t=>el('button',{textContent:t,onclick(){if(last){log.push({...last,rate:t});last=null}save();draw();show('home')}})));
+const P=$('play'),set=e=>{const p=run?.p.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY}};
+P.addEventListener('pointerdown',e=>{if(!run||e.target.id==='quit')return;e.preventDefault();try{P.setPointerCapture(e.pointerId)}catch{}run.p.set(e.pointerId,{x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY});setTimeout(()=>$('hint').style.opacity=0,6000)});
+P.addEventListener('pointermove',set);for(const n of ['pointerup','pointercancel','lostpointercapture'])P.addEventListener(n,e=>run?.p.delete(e.pointerId));
+P.addEventListener('contextmenu',e=>e.preventDefault());P.addEventListener('touchstart',e=>{if(e.target.id!=='quit')e.preventDefault()},{passive:false});
+document.addEventListener('visibilitychange',()=>{run?.p.clear()});
+$('quit').onclick=()=>run&&finish();$('reset').onclick=()=>{cfg={};draw();save()};
+let sure=0;$('clear').onclick=e=>{const b=e.target;if(!sure){sure=1;b.textContent='再按一次確認';setTimeout(()=>{sure=0;b.textContent='清除紀錄'},3000);return}log=[];save();draw()};
+$('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(log.map((r,i)=>`${i+1}. ${r.mode}：停下 ${r.stop}，追 ${r.chases} 次，抓住 ${r.caught}，停留 ${r.held}，方向誤差 ${r.err}，方向感「${r.rate}」 ${JSON.stringify(r.changed)}`).join('\n'));b.textContent='已複製'}catch{b.textContent='無法複製，請截圖'}setTimeout(()=>b.textContent='複製紀錄',2000)};
+const boot=d=>{let s=d&&d.log?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}if(s){cfg=s.cfg||{};log=s.log||[]}draw()};
+draw();window.claude?.hot?.snapshot(()=>({cfg,log}));window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
