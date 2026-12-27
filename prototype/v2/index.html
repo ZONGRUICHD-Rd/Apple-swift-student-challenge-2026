@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hold 觸控原型</title>
-<meta name="claude:search" content="Hold 的純聲音觸控原型第二版。玩家戴耳機，在全黑畫面上靠聽覺判斷風鈴在哪個方向，停下來等它靠近，再抓住它。有兩種操作方式可以比較，並記錄每次試玩。An audio-only spatial sound touch test with two control modes, a direction check and a playtest log, on a plain black page.">
+<meta name="claude:search" content="Hold 的純聲音觸控原型第二版。玩家戴耳機，在全黑畫面上靠聽覺判斷風鈴在哪個方向，停下來等它靠近，再抓住它，並記錄每次試玩。An audio-only spatial sound touch test where dragging turns the listener, with a direction check and a playtest log, on a plain black page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -27,7 +27,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
   <p class="soft">先把系統的空間音訊關掉：播放聲音時打開控制中心，長按音量條，選「關閉」。</p>
   <h2>先確認方向</h2>
   <div class="row" id="check"><button data-az="0">前</button><button data-az="90">右</button><button data-az="180">後</button><button data-az="-90">左</button></div>
-  <h2>選一種操作</h2>
+  <h2>開始</h2>
   <div id="modes"></div>
   <details id="tune"><summary>調整參數</summary><div id="params"></div><button id="reset">恢復預設</button></details>
   <h2>試玩紀錄</h2>
@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 </main>
 <main id="result" hidden><h1 id="rTitle"></h1><p id="rText"></p><h2>你聽得出聲音在哪個方向嗎？</h2><div class="wrap" id="rate"></div></main>
 <div id="play" hidden><button id="quit">結束</button><div id="hint"></div></div>
-<script src="audio.js"></script><script src="mode-turn.js"></script><script src="mode-point.js"></script>
+<script src="audio.js"></script><script src="mode-turn.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='hold-proto-2',ids=['turn','point'].filter(i=>self.HoldModes?.[i]);
