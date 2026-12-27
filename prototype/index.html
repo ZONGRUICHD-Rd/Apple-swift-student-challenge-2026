@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Hold 觸控原型</title>
+<meta name="claude:search" content="Hold 的觸控聲音原型。玩家在全黑畫面上用手指尋找一個風鈴聲：越急著追，聲音越遠；手指停下來，聲音才靠近。可調整聲音與反應速度，並記錄每位試玩者多久停下來。An audio-only touch game prototype and playtest log on a dark night-blue page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#0c2a33;--deep:#071c23;--ink:#eef7f5;--soft:#a9c8c9;--glass:#bfe9e4;--red:#ff6f61}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+main{max-width:1040px;margin:auto;padding:0 max(20px,4vw) 48px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:20px}
+.hero svg{display:block;width:100%;height:auto;max-height:58vh}
+.hero div{padding-bottom:36px}
+h1{font-size:clamp(44px,9vw,72px);line-height:1.05;margin:0 0 10px;font-weight:600}
+h2{font-size:22px;line-height:1.3;margin:0 0 14px}
+p{margin:0 0 14px;max-width:34em}
+.soft{color:var(--soft)}
+button,select{font:inherit;color:inherit;min-height:48px;border-radius:24px;border:1px solid #4d7a80;background:transparent;padding:8px 22px;cursor:pointer}
+button.go{background:var(--glass);color:#06242b;border-color:var(--glass);font-weight:600;font-size:18px;padding:12px 34px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+section{border-top:1px solid #24505a;padding:28px 0}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 36px}
+label{display:block}label b{float:right;font-weight:500;color:var(--glass)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--glass)}
+select{width:100%;background:var(--deep);margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px 10px 0;border-bottom:1px solid #24505a;font-size:15px;vertical-align:top}
+th{color:var(--soft);font-weight:400}
+#play{position:fixed;inset:0;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;z-index:5}
+#hint{position:absolute;inset:auto 24px 18%;text-align:center;font-size:19px;color:#b9cfcf;transition:opacity 1.6s;pointer-events:none}
+#quit{position:absolute;top:14px;right:14px;border-color:transparent;color:#7e9595;z-index:2}
+#ring{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s}
+#ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid #54706f;transform:scale(.72);transition:transform 2.4s,background 2.4s,border-color 2s}
+#ring.on{opacity:1}
+#ring.held::before{transform:scale(1.5);border-color:transparent;background:radial-gradient(#e9fffb,#7fc6c155 42%,transparent 70%)}
+#result{max-width:640px;padding-top:12vh}
+#result h1{font-size:clamp(32px,7vw,46px)}
+dl{display:grid;grid-template-columns:1fr auto;margin:24px 0;gap:0}
+dt,dd{margin:0;padding:12px 0;border-bottom:1px solid #24505a}dd{font-size:22px;text-align:right}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}.hero svg{order:2}.hero div{padding-bottom:20px}button.go{padding:12px 24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="home">
+  <div class="hero">
+    <svg viewBox="0 0 320 420" role="img" aria-label="一只玻璃風鈴">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6fffb" stop-opacity=".85"/><stop offset="1" stop-color="#4fa3a8" stop-opacity=".45"/></linearGradient></defs>
+      <path d="M160 0V84" stroke="#a9c8c9" stroke-width="2"/>
+      <path d="M160 82c-62 0-104 44-104 98 0 34 18 58 40 72h128c22-14 40-38 40-72 0-54-42-98-104-98z" fill="url(#g)"/>
+      <path d="M96 252c10 12 118 12 128 0-12-9-116-9-128 0z" fill="#0c2a33" opacity=".75"/>
+      <path d="M224 98c26 16 40 46 40 82 0 34-18 58-40 72 10-46 14-108 0-154z" fill="#1b5e68" opacity=".55"/>
+      <path d="M82 168c4-28 20-48 42-58" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+      <path d="M118 206c18-26 46-32 74-14 8 5 18 4 24-6-2 22-22 34-44 28-18-5-34-6-54-8z" fill="#ff6f61"/>
+      <circle cx="184" cy="202" r="3.5" fill="#0c2a33"/>
+      <path d="M160 200V300" stroke="#dff5f2" stroke-width="2"/><circle cx="160" cy="250" r="9" fill="#dff5f2"/>
+      <path d="M136 300h48l8 116h-48z" fill="#eef7f5"/><path d="M172 300h12l8 116h-12z" fill="#b8d3d2"/>
+    </svg>
+    <div>
+      <h1>Hold</h1>
+      <p>黑暗裡有一個聲音。<br>試著找到它。</p>
+      <button class="go" id="start">開始</button>
+    </div>
+  </div>
+  <p class="soft">戴耳機效果最好。請先調高音量，並關閉靜音模式。</p>
+  <section>
+    <h2>調整手感</h2>
+    <div class="set">
+      <label for="delay">停下多久，聲音才靠近 <b id="delayV"></b><input type="range" id="delay" min="0.3" max="1.5" step="0.1"></label>
+      <label for="approach">從最遠到身邊要多久 <b id="approachV"></b><input type="range" id="approach" min="3" max="14" step="0.5"></label>
+      <label for="flee">急著追時，逃得多快 <b id="fleeV"></b><input type="range" id="flee" min="0.2" max="1.5" step="0.1"></label>
+      <label for="sound">聲音<select id="sound"><option value="chime">風鈴</option><option value="water">水滴</option><option value="glass">玻璃杯</option></select></label>
+    </div>
+    <div class="row"><button id="reset">恢復預設</button></div>
+  </section>
+  <section>
+    <h2>試玩紀錄</h2>
+    <p class="soft" id="empty">還沒有紀錄。把手機交給朋友時，只說「試著找到這個聲音」，不要提示停下來。</p>
+    <div id="log" hidden>
+      <table><thead><tr><th>試玩</th><th>第一次停下</th><th>抓住</th><th>以為壞了</th></tr></thead><tbody id="rows"></tbody></table>
+      <div class="row"><button id="copy">複製紀錄</button><button id="clear">清除紀錄</button></div>
+    </div>
+  </section>
+</main>
+
+<main id="result" hidden>
+  <h1 id="rTitle"></h1>
+  <dl><dt>第一次停下來</dt><dd id="rStop"></dd><dt>急著追的次數</dt><dd id="rChase"></dd><dt>抓住聲音</dt><dd id="rCatch"></dd><dt>抓住後停留</dt><dd id="rHold"></dd></dl>
+  <h2>過程中，你有以為它壞了嗎？</h2>
+  <div class="row"><button data-broken="有">有</button><button data-broken="沒有">沒有</button></div>
+</main>
+
+<div id="play" hidden><button id="quit">結束</button><div id="hint">把手指放在畫面上，試著找到這個聲音。</div><div id="ring"></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const DEF={delay:.8,approach:7,flee:.6,sound:'chime'};
+let cfg={...DEF}, log=[], cur=null;
+
+/* ---------- 規則：只吃「手指速度」，之後可以換成頭部轉速 ---------- */
+const newState=()=>({phase:'seek',t:0,d:.7,ag:0,moving:false,still:0,az:-40,chases:0,firstStop:null,caught:null,held:0});
+function step(s,dt,inp,c){            // inp: {down, speed(畫面寬/秒), x(-1..1)}
+  s.t+=dt;
+  if(s.phase==='hold'){ s.held+=dt; s.az*=1-Math.min(1,dt*3); if(!inp.down) s.phase='done'; return; }
+  if(s.phase!=='seek') return;
+  const raw=inp.down?clamp((inp.speed-.05)/1.4):0;            // 軟死區 + 正規化
+  s.ag+=(raw-s.ag)*(1-Math.exp(-dt/(raw>s.ag?.1:.22)));       // 低通濾波
+  if(!s.moving&&s.ag>.2){s.moving=true;s.chases++}            // 遲滯：進出門檻不同
+  else if(s.moving&&s.ag<.08) s.moving=false;
+  s.still=inp.down&&!s.moving?s.still+dt:0;
+  if(s.moving){
+    s.d=clamp(s.d+c.flee*s.ag*dt);
+    const away=Math.sign(s.az/80-inp.x)||1;                   // 往手指的另一邊逃
+    s.az=clamp(s.az+away*140*s.ag*dt,-80,80);
+  }else if(s.still>=c.delay){
+    if(s.firstStop===null&&s.chases) s.firstStop=s.t-s.still;
+    s.d-=dt/c.approach*clamp((s.still-c.delay)/.6,.25,1);
+    s.az+=(inp.x*50*s.d-s.az)*(1-Math.exp(-dt/1.8));
+    if(s.d<=0){s.d=0;s.phase='hold';s.caught=s.t}
+  }else if(!inp.down) s.d+=(.7-s.d)*(1-Math.exp(-dt/6));
+}
+
+/* ---------- 聲音：全部即時合成 ---------- */
+const VOICE={ // [頻率倍率, 音量, 衰減秒數]
+  chime:{f:1180,p:[[1,1,3.6],[2.76,.45,2.2],[5.4,.2,1.1],[8.9,.08,.5]],bed:.022},
+  water:{f:620,p:[[1,1,.5],[1.9,.35,.3],[3.1,.12,.2]],drop:1,bed:.016},
+  glass:{f:740,p:[[1,1,4.5],[2.32,.3,3],[4.25,.14,1.8]],soft:1,bed:.035}};
+let ac,A;
+function initAudio(){
+  try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch{}
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    const n=(t,o={})=>Object.assign(ac['create'+t](),o);
+    const bus=n('Gain'),lp=n('BiquadFilter',{type:'lowpass'}),dry=n('Gain'),wet=n('Gain'),pan=n('Panner',{panningModel:'HRTF',distanceModel:'linear',rolloffFactor:0}),rv=n('Convolver'),out=n('Gain'),lim=n('DynamicsCompressor'),an=n('Analyser',{fftSize:2048});
+    const len=ac.sampleRate*3.2|0,ir=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const b=ir.getChannelData(c);for(let i=0;i<len;i++)b[i]=(Math.random()*2-1)*(1-i/len)**3.2}
+    rv.buffer=ir; bus.connect(lp); lp.connect(dry); dry.connect(pan); pan.connect(out); lp.connect(wet); wet.connect(rv); rv.connect(out); out.connect(lim); lim.connect(an); an.connect(ac.destination);
+    A={bus,lp,dry,wet,pan,out,an};
+  }
+  return ac.resume();
+}
+function strike(vol=1){
+  const v=VOICE[cfg.sound],t=ac.currentTime+.02,f0=v.f*[1,1,1.122,.891][Math.random()*4|0];
+  for(const [r,a,dec] of v.p){
+    const o=ac.createOscillator(),g=ac.createGain(); o.frequency.value=f0*r;
+    if(v.drop){o.frequency.setValueAtTime(f0*r*.7,t);o.frequency.exponentialRampToValueAtTime(f0*r*1.5,t+.09)}
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a*vol*.32,t+(v.soft?.12:.004)); g.gain.exponentialRampToValueAtTime(1e-4,t+dec);
+    o.connect(g); g.connect(A.bus); o.start(t); o.stop(t+dec+.05);
+  }
+}
+let bed;                               // 很輕的持續音：讓「越追越遠」立刻聽得見
+function startBed(){
+  const v=VOICE[cfg.sound],g=ac.createGain(); g.gain.value=0; g.gain.setTargetAtTime(v.bed,ac.currentTime,.8); g.connect(A.bus);
+  const os=[[1,1],[1.003,.8],[2.004,.35]].map(([r,a])=>{const o=ac.createOscillator(),k=ac.createGain();o.frequency.value=v.f/2*r;k.gain.value=a;o.connect(k);k.connect(g);o.start();return o});
+  bed={g,stop(){g.gain.setTargetAtTime(0,ac.currentTime,.25);os.forEach(o=>o.stop(ac.currentTime+2))}};
+}
+function mix(s){
+  const t=ac.currentTime,set=(p,v,k=.09)=>p.setTargetAtTime(v,t,k);
+  const far=s.phase==='seek'?clamp(s.d+s.ag*.25):0;
+  set(A.lp.frequency,9500*Math.pow(.07,far));                // 變悶
+  set(A.dry.gain,lerp(1.05,.15,Math.pow(far,.7)));            // 變遠
+  set(A.wet.gain,lerp(.05,.42,far));                          // 散進大空間
+  const a=s.az*Math.PI/180,[x,z]=[Math.sin(a),-Math.cos(a)];
+  if(A.pan.positionX){set(A.pan.positionX,x);set(A.pan.positionY,0);set(A.pan.positionZ,z)} else A.pan.setPosition(x,0,z);
+}
+
+/* ---------- 一局 ---------- */
+const play=$('play'),ring=$('ring');
+let run=null;
+function show(id){for(const i of ['home','result'])$(i).hidden=i!==id;play.hidden=id!=='play';scrollTo(0,0)}
+function start(){
+  initAudio(); show('play'); ring.className=''; $('hint').style.opacity=1;
+  run={s:newState(),down:false,id:null,x:0,y:0,dist:0,last:performance.now(),next:.4,ended:0};
+  self.holdDebug={run,get A(){return A}};
+  A.out.gain.cancelScheduledValues(0); A.out.gain.value=2.6; startBed(); requestAnimationFrame(frame);
+}
+function frame(now){
+  const r=run; if(!r) return;
+  const dt=Math.min(.05,(now-r.last)/1000); r.last=now; if(dt<=0) return requestAnimationFrame(frame);
+  const w=Math.min(innerWidth,innerHeight), was=r.s.phase;
+  step(r.s,dt,{down:r.down,speed:r.dist/w/dt,x:r.x/innerWidth*2-1},cfg); r.dist=0;
+  const s=r.s; mix(s);
+  if(s.t>5) $('hint').style.opacity=0;
+  if(was==='seek'&&s.phase==='hold'){ bed.stop(); strike(.75); ring.classList.add('held'); $('hint').style.opacity=0; }
+  if(was==='hold'&&s.phase==='done'){ strike(.35); ring.classList.remove('on','held'); r.ended=s.t; }
+  if(s.phase==='seek'&&s.t>r.next){ strike(1); r.next=s.t+1.7+Math.random()*1.1; }
+  if(s.phase==='done'&&s.t-r.ended>2.6) return finish();
+  requestAnimationFrame(frame);
+}
+function finish(){
+  const s=run.s; if(s.phase==='seek') bed.stop(); A.out.gain.setTargetAtTime(0,ac.currentTime,.5); run=null;
+  const sec=x=>x.toFixed(1)+' 秒';
+  cur={stop:!s.chases?'一直沒動':s.firstStop===null?'沒有停下':sec(s.firstStop),chases:s.chases,caught:s.caught===null?'沒有':sec(s.caught),held:s.caught===null?'沒有':sec(s.held),set:{...cfg}};
+  $('rTitle').textContent=s.caught===null?'這次沒有抓住。':'你抓住它了。';
+  $('rStop').textContent=cur.stop; $('rChase').textContent=cur.chases+' 次'; $('rCatch').textContent=cur.caught; $('rHold').textContent=cur.held;
+  show('result');
+}
+const move=e=>{ring.style.transform=`translate(${e.clientX}px,${e.clientY}px)`};
+play.addEventListener('pointerdown',e=>{if(!run||run.down||e.target.id==='quit')return;e.preventDefault();try{play.setPointerCapture(e.pointerId)}catch{}Object.assign(run,{down:true,id:e.pointerId,x:e.clientX,y:e.clientY});move(e);if(run.s.phase==='seek')ring.classList.add('on')});
+play.addEventListener('pointermove',e=>{if(!run||!run.down||e.pointerId!==run.id)return;run.dist+=Math.hypot(e.clientX-run.x,e.clientY-run.y);run.x=e.clientX;run.y=e.clientY;move(e)});
+for(const n of ['pointerup','pointercancel'])play.addEventListener(n,e=>{if(run&&e.pointerId===run.id){run.down=false;ring.classList.remove('on')}});
+play.addEventListener('contextmenu',e=>e.preventDefault());
+play.addEventListener('touchstart',e=>{if(e.target.id!=='quit')e.preventDefault()},{passive:false});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+
+/* ---------- 設定與紀錄 ---------- */
+const KEY='hold-proto-1', save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,log}))}catch{}};
+function draw(){
+  for(const k of ['delay','approach','flee','sound'])$(k).value=cfg[k];
+  $('delayV').textContent=(+cfg.delay).toFixed(1)+' 秒'; $('approachV').textContent=(+cfg.approach).toFixed(1)+' 秒'; $('fleeV').textContent=(+cfg.flee).toFixed(1);
+  $('empty').hidden=!!log.length; $('log').hidden=!log.length;
+  $('rows').replaceChildren(...log.map((r,i)=>{const tr=document.createElement('tr');for(const v of [i+1,r.stop,r.caught,r.broken]){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}));
+}
+for(const k of ['delay','approach','flee','sound'])$(k).addEventListener('input',e=>{cfg[k]=k==='sound'?e.target.value:+e.target.value;draw();save()});
+$('start').onclick=start; $('quit').onclick=()=>run&&finish();
+$('reset').onclick=()=>{cfg={...DEF};draw();save()};
+document.querySelectorAll('[data-broken]').forEach(b=>b.onclick=()=>{if(cur){log.push({...cur,broken:b.dataset.broken});cur=null}save();draw();show('home')});
+let sure=0; $('clear').onclick=e=>{if(!sure){sure=1;e.target.textContent='再按一次確認清除';setTimeout(()=>{sure=0;e.target.textContent='清除紀錄'},3000);return}log=[];sure=0;e.target.textContent='清除紀錄';save();draw()};
+$('copy').onclick=async e=>{
+  const t=log.map((r,i)=>`試玩 ${i+1}：第一次停下 ${r.stop}，追 ${r.chases} 次，抓住 ${r.caught}，停留 ${r.held}，以為壞了：${r.broken}（延遲 ${r.set.delay}，靠近 ${r.set.approach}，逃離 ${r.set.flee}，聲音 ${r.set.sound}）`).join('\n');
+  try{await navigator.clipboard.writeText(t);e.target.textContent='已複製'}catch{e.target.textContent='無法複製，請截圖'} setTimeout(()=>e.target.textContent='複製紀錄',2000)};
+const boot=d=>{let s=d&&d.cfg?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}if(s){cfg={...DEF,...s.cfg};log=s.log||[]}draw()};
+draw(); window.claude?.hot?.snapshot(()=>({cfg,log})); window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
