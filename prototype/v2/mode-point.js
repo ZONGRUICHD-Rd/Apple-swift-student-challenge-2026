@@ -64,14 +64,14 @@ const defaults = {
   pullMin: 0.11,       // ...but at least this far
   pullMax: 0.24,       // ...and never farther than this
   pullLift: 0.5,       // lifting the finger after this share of the pull still catches (a flick)
-  patience: 5,         // s it waits in reach before slipping off
-  restless: 2.5,       // s after which it audibly gets restless
+  patience: 8,         // s it waits in reach before slipping off
+  restless: 4.5,       // s after which it audibly gets restless
   sideways: 0.28,      // sideways drift that loses it
   earlyAfter: 0.7,     // s it must have been coming for an early pull to count as a grab
   earlyBack: 0.10,     // distance lost by grabbing too early
   escapeShare: 0.8,    // after escaping from reach it is this share of one approach away
   liftGrace: 0.25,     // s a finger may leave the glass by accident
-  catchGrace: 1.2,     // s after a catch in which lifting is the end of the pull, not a release
+  catchGrace: 0.6,     // s after a catch in which lifting is the end of the pull, not a release
 };
 
 // where the player sits on the screen, in CSS px (reaching directions are measured from here)
@@ -149,7 +149,7 @@ function create(over, rng = Math.random) {
     if (phase === 'held') {
       heldFor += dt; dist = toward(dist, 0, dt, .15); az = toward(az, 0, dt, .4);
       scatter = toward(scatter, 0, dt, .15); focus = toward(focus, 1, dt, .15);
-      if (up >= c.liftGrace && heldFor >= c.catchGrace) { heldFor = Math.max(0, heldFor - up); phase = 'done'; evs.push('released'); }
+      if (up >= c.liftGrace && heldFor >= c.catchGrace) { phase = 'done'; evs.push('released'); }
       return;
     }
 
@@ -177,7 +177,7 @@ function create(over, rng = Math.random) {
     charge = clamp(charge + dt * (fast / c.franticTime - (1 - fast) / c.calmTime));
     const wild = fast * ramp(charge, .55, 1);
     if (!frantic && charge > .8) { frantic = true; chases++; } else if (frantic && charge < .3) frantic = false;
-    scatter = toward(scatter, Math.max(blip, c.moveScatter * ramp(v, .05, .7), wild, ramp(charge, .6, 1) * .8), dt, .06);
+    scatter = toward(scatter, Math.max(blip, c.moveScatter * ramp(v, .05, .7), wild), dt, .06);
 
     /* ---- seek: is it reaching the right way ---- */
     const off = wrap(hand - az), err = Math.abs(off);

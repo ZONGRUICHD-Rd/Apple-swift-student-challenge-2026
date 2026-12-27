@@ -18,7 +18,7 @@ const TUNE = {
   spark: .7,          // tinkle layer, halved behind
   aheadDeg: 13,       // width of the "dead ahead" lobe, degrees
   ahead: .75,         // clear ringing layer inside the lobe
-  halo: .8,          // warm steady pulse that follows focus
+  halo: 0,           // steady tone that follows focus. Off: it told players they were right without any direction
   spread: 55,         // shards leave the true direction by this at scatter 1, degrees
   gapCalm: .40, gapWild: .10, // mean seconds between loud strikes, scatter 0 / 1
   smooth: .01,        // direction smoothing, seconds; browsers add a ~45 ms HRTF crossfade
@@ -125,7 +125,7 @@ function build(ctx, destination, opt = {}) {
     set(spark.g.gain, (reach ? .1 : 1) * T.spark * (1 - .5 * back) * (1 - .5 * s), t);
     set(ahead.g.gain, (reach ? .15 : 1) * T.ahead * lobe, t);
     set(halo.g.gain, (reach ? .15 : 1) * T.halo * f, t, .08);
-    set(dry.gain, db(-T.distDb * Math.pow(d, .8) - 1.5 * s + 1.5 * f), t);
+    set(dry.gain, db(-T.distDb * Math.pow(d, .8) - 1.5 * s), t);
     set(wet.gain, lerp(T.wetNear, T.wetFar, d) + .1 * s, t);
     for (const l of layers) if (l !== spark && l !== ahead && l !== halo) set(l.g.gain, l.v * (reach ? .1 : 1), t, .06); // make room for the pulse
     set(gate.gain, quiet ? 0 : 1, t, quiet ? .07 : .12);

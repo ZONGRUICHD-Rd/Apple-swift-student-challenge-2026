@@ -8,7 +8,7 @@
  *   create      touch adapter. Turns pointers into { turn, agitation, press, tap, holding } for the core.
  *
  * Why resting anywhere cannot win: distance shrinks only while still AND facing the sound. It never starts in
- * front, and while the player waits facing the wrong way it only ever moves toward the side, never to the front.
+ * front, and while the player waits facing the wrong way it only sways outward, never to the front.
  */
 {
 const root = typeof window !== 'undefined' ? window : globalThis;
@@ -46,13 +46,13 @@ const defaults = {
   coneGrace: 6,         // extra degrees before an approach already under way is broken
   coneSharp: 12,        // within this error the approach runs at full speed
   edgeRate: 0.25,        // approach speed at the edge of the cone, relative to full speed
-  approachTime: 7,      // s to come from distance 1 to 0 when faced exactly
-  sidesteps: 1,         // times it stops on the way and slides aside, so it must be faced again (this is what luck cannot do)
+  approachTime: 6,      // s to come from distance 1 to 0 when faced exactly
+  sidesteps: 2,         // times it stops on the way and slips aside, so it must be faced again (this is what luck cannot do)
   sidestepMin: 50,      // smallest of those slides, degrees; must stay outside coneFar + coneGrace
-  sidestepMax: 90,      // largest
+  sidestepMax: 130,      // largest
   // --- fair hint: still, but facing the wrong way
   hintAfter: 3.5,       // s of that before it starts to move
-  hintSpeed: 10,        // deg/s it slides toward the player's side (90 degrees), where left/right is plainest
+  hintSway: 14,         // degrees it sways outward and back to draw the ear; never inward, never to a predictable place
   forgetFrom: 40,       // degrees off that begin to count as facing away; full weight at twice this. Near misses are free
   forgetBack: 20,       // turning toward it pays that time back, one second per this many degrees
   forgetAfter: 6,       // s of facing plainly away before it drifts back out; a purposeful turn takes 1-3 s
@@ -63,7 +63,7 @@ const defaults = {
   fleeMax: 60,          // most degrees it moves in one chase, so it can still be followed
   // --- catching
   nearDist: 0.12,       // distance at which it hovers within reach
-  nearWindow: 6,        // s it hovers before it leaves; it gets restless in the last 40 %
+  nearWindow: 9,        // s it hovers before it leaves; it gets restless in the last 40 %
   nearCone: 45,         // turning farther away than this while it hovers loses it
   earlyDist: 0.65,      // grabbing at it while it approaches, closer than this but not yet in reach, startles it
   forgive: 0.06,        // grabbing this much distance too early (about half a second) still catches it
@@ -71,11 +71,9 @@ const defaults = {
   slopPx: 10,           // a press that travels less than this is a grab, more is a turn
   freshTime: 0.5,       // s; a motionless press this recent still catches it when it arrives
   tapMax: 2,            // s; a motionless press lifted within this was a grab, longer was just a resting thumb
-  minHold: 0.7,         // s; lifting sooner is a slip, and it comes straight back
-  yankPx: 16,           // sliding more than this before minHold is up yanks it loose: closing the hand is not a swipe
+  minHold: 0.6,         // s; shortest hold. A tap is a catch too: playtest bots tapped, and losing it for that felt broken
   // --- getting away
   escapeDist: 0.27,     // where it retreats to after being ignored or startled
-  slipDist: 0.2,        // where it retreats to after a slip
   escapeMin: 40,        // smallest sidestep in degrees when it escapes
   escapeMax: 70,        // largest
   dartSpeed: 90,        // deg/s of that sidestep: a glide the ear can follow, not a teleport
@@ -89,7 +87,7 @@ function createCore(c, rng) {
   let az = side() * lerp(c.startMin, c.startMax, rng()), dist = c.startDist;
   let ag = 0, fine = 0, frantic = false, still = false, stillFor = 0, spin = 0;
   let fleeSign = 1, fled = 0;                 // this chase
-  let locked = false, idle = 0, focus = 0;    // facing it / waiting while facing away
+  let locked = false, idle = 0, sway = 0, focus = 0;    // facing it / waiting while facing away
   let nearFor = 0, tremor = 0, retreatTo = null, dart = 0, heldFor = null;
   let movedFor = 0, steps = 0, away = 0;      // sidesteps already made / time spent plainly facing away
   let turned = false, firstStop = null, chases = 0, caughtAt = null, errSum = 0, errT = 0;
@@ -114,7 +112,7 @@ function createCore(c, rng) {
    * agitation  unsmoothed speed / fullSpeed, may exceed 1
    * press      a hand came down this frame        fresh    it did so a moment ago and has not slid since
    * tap        it was lifted again without ever sliding, so it was a grab and not a turn
-   * holding    the hand that grabbed is still down, and has not been yanked away */
+   * holding    the hand that grabbed is still down */
   function step(dt, { turn = 0, agitation = 0, press = false, fresh = false, tap = false, holding = false }) {
     const before = Math.abs(az);
     if (phase !== 'held') az = wrap(az - turn);            // locked in the world: 1:1, no inertia
@@ -138,9 +136,8 @@ function createCore(c, rng) {
     if (phase === 'done') { dist = Math.min(1, dist + 0.3 * dt); focus = 0; return; }
     if (phase === 'held') {
       heldFor += dt; az *= Math.exp(-dt / 0.3); dist *= Math.exp(-dt / 0.15); focus = 1;
-      if (holding) return;
-      if (heldFor < c.minHold) { heldFor = caughtAt = null; dist = c.nearDist; leave(c.slipDist, false); }
-      else { phase = 'done'; queue.push('released'); }
+      if (holding || heldFor < c.minHold) return;              // a quick tap still catches; the quiet just lasts this long
+      phase = 'done'; queue.push('released');
       return;
     }
 
@@ -188,11 +185,9 @@ function createCore(c, rng) {
       else if (steps < c.sidesteps && dist <= stepAt(steps)) { steps++; locked = false; dart = aside(c.sidestepMin, c.sidestepMax); }
     } else if (trusted && !busy) {
       idle += dt;
-      if (idle > c.hintAfter) {                                       // toward the side, so never toward the front
-        const goal = az < 0 ? -90 : 90;
-        az += Math.sign(goal - az) * Math.min(Math.abs(goal - az), c.hintSpeed * dt);
-      }
-    } else if (!still) idle = 0;
+      const to = idle > c.hintAfter ? c.hintSway * (0.5 - 0.5 * Math.cos((idle - c.hintAfter) * 5)) : 0;
+      az = wrap(az + (Math.sign(az) || 1) * (to - sway)); sway = to;
+    } else if (!still) idle = sway = 0;
     if (tap && !facing && !locked && !busy && phase === 'seek' && dist < c.earlyDist) {
       queue.push('escaped'); retreatTo = Math.min(c.startDist, dist + c.emptyCost);
     }
@@ -240,9 +235,8 @@ function create(cfg, rng = Math.random) {
       }
       for (const [id, f] of down) if (!ids.has(id)) { if (f.path <= c.slopPx && f.t <= c.tapMax) tap = true; down.delete(id); }
       turnCarry += c.dragSign * dx / short * c.degPerWidth; pathCarry += path / short * c.degPerWidth;
-      const go = dt > 0, w = core.world(), grab = down.get(grabId);
-      const yanked = w.phase === 'held' && !!grab && grab.path > c.yankPx && core.stats().heldFor < c.minHold;
-      core.step(dt, { turn: turnCarry, agitation: go ? pathCarry / dt / c.fullSpeed : 0, press, fresh, tap, holding: ids.has(grabId) && !yanked });
+      const go = dt > 0;
+      core.step(dt, { turn: turnCarry, agitation: go ? pathCarry / dt / c.fullSpeed : 0, press, fresh, tap, holding: ids.has(grabId) });
       turnCarry = 0; if (go) pathCarry = 0;
     },
     world: core.world, events: core.events, stats: core.stats,
