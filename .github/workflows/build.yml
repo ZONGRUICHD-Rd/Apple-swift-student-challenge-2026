@@ -38,7 +38,8 @@ jobs:
         run: bash ci-report.sh "$RUNNER_TEMP/log.txt"
 
   test:
-    runs-on: xcode-27
+    # Xcode 26 on purpose: xcode-27 runners are often out of reach, and the ipa job already compiles with 27.
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -46,11 +47,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pictures"
           TEST_RUNNER_PICTURES="$RUNNER_TEMP/pictures" xcodebuild test -project Hold.xcodeproj -scheme Hold \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -parallel-testing-enabled NO \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/log.txt" | tail -60
       - name: Open the app once
         run: |
-          phone=$(xcrun simctl list devices 'iOS 27.0' | grep 'iPhone 18 Pro (' | grep -oE '[0-9A-F-]{36}' | head -1)
+          phone=$(xcrun simctl list devices 'iOS 26.5' | grep 'iPhone 17 Pro (' | grep -oE '[0-9A-F-]{36}' | head -1)
           xcrun simctl boot "$phone" 2>/dev/null || true
           xcrun simctl bootstatus "$phone" | tail -1
           xcrun simctl install "$phone" "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Hold.app"
