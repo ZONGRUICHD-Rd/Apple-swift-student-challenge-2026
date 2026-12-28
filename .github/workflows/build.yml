@@ -12,52 +12,66 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: App
+    shell: bash -eo pipefail {0}
+
 jobs:
   ipa:
     runs-on: xcode-27
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: App
-        shell: bash -eo pipefail {0}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
       - name: Unsigned app for iPhone
         run: |
-          xcodebuild -version
           xcodebuild build -project Hold.xcodeproj -scheme Hold -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" \
             CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER 2>&1 | tee "$RUNNER_TEMP/log.txt" | tail -40
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/Hold.app" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry Hold-unsigned.ipa Payload)
+          cd "$RUNNER_TEMP/ipa" && zip -qry Hold-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: "${{ runner.temp }}/ipa/Hold-unsigned.ipa", if-no-files-found: error }
+      - name: Explain what happened
+        if: always()
+        run: bash ci-report.sh "$RUNNER_TEMP/log.txt"
 
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
       - name: Test in the simulator
         run: |
           mkdir -p "$RUNNER_TEMP/pictures"
           TEST_RUNNER_PICTURES="$RUNNER_TEMP/pictures" xcodebuild test -project Hold.xcodeproj -scheme Hold \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath "$RUNNER_TEMP/sim" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/log.txt" | tail -60
-
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/log.txt" | tail -60
       - name: Open the app once
         run: |
-          xcrun simctl boot 'iPhone 18 Pro' 2>/dev/null || true
-          xcrun simctl bootstatus 'iPhone 18 Pro' | tail -1
-          xcrun simctl install 'iPhone 18 Pro' "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Hold.app"
-          xcrun simctl launch 'iPhone 18 Pro' com.zongruichd.hold
+          phone=$(xcrun simctl list devices 'iOS 27.0' | grep 'iPhone 18 Pro (' | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcrun simctl boot "$phone" 2>/dev/null || true
+          xcrun simctl bootstatus "$phone" | tail -1
+          xcrun simctl install "$phone" "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Hold.app"
+          xcrun simctl launch "$phone" com.zongruichd.hold
           sleep 12
-          xcrun simctl spawn 'iPhone 18 Pro' launchctl list | grep com.zongruichd.hold
-          xcrun simctl io 'iPhone 18 Pro' screenshot "$RUNNER_TEMP/pictures/app.png"
-          (cd "$RUNNER_TEMP" && zip -qr simulator-pictures.zip pictures)
-
+          xcrun simctl spawn "$phone" launchctl list | grep com.zongruichd.hold
+          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/pictures/app.png"
+          cd "$RUNNER_TEMP" && zip -qr simulator-pictures.zip pictures
+      - uses: actions/upload-artifact@v4
+        with: { name: pictures, path: "${{ runner.temp }}/simulator-pictures.zip" }
       - name: Explain what happened
         if: always()
-        run: |
-          grep -hoE 'REPORT .*' "$RUNNER_TEMP/log.txt" | sort -u | sed 's/^/::notice::/' || true
-          text=$(grep -E 'error:|✘|failed|FAILED|recorded an issue' "$RUNNER_TEMP/log.txt" | sort -u | head -30 | cut -c1-400 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          if [ -n "$text" ]; then echo "::warning title=Problems::$text"; fi
+        run: bash ci-report.sh "$RUNNER_TEMP/log.txt"
 
+  release:
+    needs: [ipa, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: App/out, merge-multiple: true }
       - name: Pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,4 +79,4 @@ jobs:
           version=$(sed -nE 's/.*MARKETING_VERSION = (.*);/\1/p' Hold.xcodeproj/project.pbxproj | head -1)
           gh release create "v$version-beta.$GITHUB_RUN_NUMBER" --prerelease --target "$GITHUB_SHA" \
             --title "Hold $version beta $GITHUB_RUN_NUMBER" --notes-file RELEASE_NOTES.md \
-            "$RUNNER_TEMP/ipa/Hold-unsigned.ipa" "$RUNNER_TEMP/simulator-pictures.zip"
+            out/Hold-unsigned.ipa out/simulator-pictures.zip
