@@ -17,9 +17,24 @@ defaults:
     working-directory: App
     shell: bash -eo pipefail {0}
 
+# Test builds use Intel runners with Xcode 26, because arm64 runners can be out of reach for hours.
+# The Challenge asks for Xcode 27, so a separate job compiles with it; it does not hold up a test build.
 jobs:
-  ipa:
+  xcode27:
     runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with Xcode 27
+        run: |
+          xcodebuild build -project Hold.xcodeproj -scheme Hold -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/log.txt" | tail -40
+      - name: Explain what happened
+        if: always()
+        run: bash ci-report.sh "$RUNNER_TEMP/log.txt"
+
+  ipa:
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +53,6 @@ jobs:
         run: bash ci-report.sh "$RUNNER_TEMP/log.txt"
 
   test:
-    # Intel with Xcode 26 on purpose: arm64 runners can be out of reach for hours, and the ipa job already compiles with 27.
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:

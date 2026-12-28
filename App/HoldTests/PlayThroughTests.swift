@@ -12,7 +12,7 @@ import Testing
         #expect(game.isReady)
         game.begin()
         #expect(game.screen == .playing, "\(game.problem ?? "")")
-        var x = 200.0, down = false, time = 0.0, heldFor = 0.0, hints: Set<Game.Hint> = []
+        var x = 200.0, down = false, time = 0.0, heldFor = 0.0, reachFor = 0.0, hints: Set<Game.Hint> = []
         while game.screen == .playing, time < 180 {
             time += 1 / 60
             if let hint = game.hint { hints.insert(hint) }
@@ -22,7 +22,9 @@ import Testing
             case .searching where !sound!.isComing && abs(sound!.azimuth) > 6:
                 wantsDown = true
                 if down { x += sound!.azimuth > 0 ? 3 : -3 }
-            case .withinReach: wantsDown = !down                    // lift first, then press
+            case .withinReach:                                      // notice it, then press
+                reachFor += 1 / 60
+                if reachFor > 0.7 { wantsDown = true; reachFor = 0 }
             case .held: heldFor += 1 / 60; wantsDown = heldFor.truncatingRemainder(dividingBy: 6) < 5.5
             default: break
             }
