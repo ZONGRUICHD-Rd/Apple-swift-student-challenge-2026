@@ -1,0 +1,152 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		48D00000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hold.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		48D00000000000000000000B = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HoldTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		48D00000000000000000000C = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		48D000000000000000000014 = {isa = PBXFileSystemSynchronizedRootGroup; path = Hold; sourceTree = "<group>"; };
+		48D000000000000000000015 = {isa = PBXFileSystemSynchronizedRootGroup; path = HoldTests; sourceTree = "<group>"; };
+		48D000000000000000000016 = {isa = PBXGroup; children = (48D000000000000000000014, 48D000000000000000000015, 48D00000000000000000000C, 48D000000000000000000017); sourceTree = "<group>"; };
+		48D000000000000000000017 = {isa = PBXGroup; children = (48D00000000000000000000A, 48D00000000000000000000B); name = Products; sourceTree = "<group>"; };
+		48D00000000000000000001E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		48D00000000000000000001F = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		48D000000000000000000020 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		48D000000000000000000021 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		48D000000000000000000022 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		48D000000000000000000023 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		48D000000000000000000028 /* Hold */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 48D000000000000000000034;
+			buildPhases = (48D00000000000000000001E, 48D00000000000000000001F, 48D000000000000000000020);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (48D000000000000000000014);
+			name = Hold;
+			productName = Hold;
+			productReference = 48D00000000000000000000A;
+			productType = "com.apple.product-type.application";
+		};
+		48D000000000000000000029 /* HoldTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 48D000000000000000000035;
+			buildPhases = (48D000000000000000000021, 48D000000000000000000022, 48D000000000000000000023);
+			buildRules = ();
+			dependencies = (48D00000000000000000002B);
+			fileSystemSynchronizedGroups = (48D000000000000000000015);
+			name = HoldTests;
+			productName = HoldTests;
+			productReference = 48D00000000000000000000B;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		48D00000000000000000002A = {isa = PBXContainerItemProxy; containerPortal = 48D000000000000000000001; proxyType = 1; remoteGlobalIDString = 48D000000000000000000028; remoteInfo = Hold; };
+		48D00000000000000000002B = {isa = PBXTargetDependency; target = 48D000000000000000000028; targetProxy = 48D00000000000000000002A; };
+		48D000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; TargetAttributes = {48D000000000000000000029 = {TestTargetID = 48D000000000000000000028; }; }; }; buildConfigurationList = 48D000000000000000000033; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 48D000000000000000000016; preferredProjectObjectVersion = 77; productRefGroup = 48D000000000000000000017; projectDirPath = ""; projectRoot = ""; targets = (48D000000000000000000028, 48D000000000000000000029); };
+		48D00000000000000000003C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		48D00000000000000000003D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		48D00000000000000000003E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Hold;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Hold follows your head through your AirPods, so a sound stays where it is when you turn toward it.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zongruichd.hold;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		48D00000000000000000003F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Hold;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Hold follows your head through your AirPods, so a sound stays where it is when you turn toward it.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zongruichd.hold;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		48D000000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zongruichd.hold.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hold.app/Hold";
+			};
+			name = Debug;
+		};
+		48D000000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zongruichd.hold.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hold.app/Hold";
+			};
+			name = Release;
+		};
+		48D000000000000000000033 = {isa = XCConfigurationList; buildConfigurations = (48D00000000000000000003C, 48D00000000000000000003D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		48D000000000000000000034 = {isa = XCConfigurationList; buildConfigurations = (48D00000000000000000003E, 48D00000000000000000003F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		48D000000000000000000035 = {isa = XCConfigurationList; buildConfigurations = (48D000000000000000000040, 48D000000000000000000041); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = 48D000000000000000000001;
+}

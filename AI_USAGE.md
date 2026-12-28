@@ -8,5 +8,6 @@ Swift Student Challenge 2027 要求完整揭露 AI 的使用。每次使用 AI �
 | 2026-12-27 | Claude Code | 整理 2027 規則；撰寫 `prototype/` 網頁原型的全部程式碼；選定風鈴聲、0.8 秒延遲等預設值 | 選擇 Hold 這個方向；請 AI 決定原型的預設值 |
 | 2026-12-27 | Claude Code（主代理加 5 個子代理） | 重做 `prototype/v2/`：空間音訊引擎、兩種操作規則、模擬玩家測試、方向感研究 | 試玩第一版後，判斷方向感差、空間音訊沒有作用、互動有嚴重問題；決定重做並暫不處理動效和介面 |
 | 2026-12-27 | Claude Code | 依裁判測試修正兩種操作 | 試玩兩種操作後，選定「轉向」，淘汰「伸手」 |
+| 2026-12-28 | Claude Code | 從頭撰寫 `App/` 的 Swift App 初版：規則、聲音合成、空間音訊、AirPods 轉頭、畫面、圖示、測試，以及 GitHub Actions 打包流程 | 決定從頭做 Swift App 而不移植網頁版；事先在自己的裝置上確認能讀到 AirPods 轉頭；決定以未簽名 IPA 的 pre-release 測試 |
 
 `prototype/` 只用來測試手感，不會放進提交的 App。
