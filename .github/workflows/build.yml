@@ -38,9 +38,9 @@ jobs:
         run: bash ci-report.sh "$RUNNER_TEMP/log.txt"
 
   test:
-    # Xcode 26 on purpose: xcode-27 runners are often out of reach, and the ipa job already compiles with 27.
-    runs-on: macos-26
-    timeout-minutes: 25
+    # Intel with Xcode 26 on purpose: arm64 runners can be out of reach for hours, and the ipa job already compiles with 27.
+    runs-on: macos-26-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Test in the simulator
